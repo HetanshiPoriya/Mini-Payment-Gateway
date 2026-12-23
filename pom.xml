@@ -21,6 +21,7 @@
   <modules>
     <module>common</module>
     <module>merchant-service</module>
+    <module>mock-bank</module>
   </modules>
 
   <properties>

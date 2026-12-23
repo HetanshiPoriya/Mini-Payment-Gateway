@@ -19,12 +19,16 @@ public class InternalClients {
     }
 
     public RestClient create(String baseUrl) {
+        return create(baseUrl, internalToken, Duration.ofSeconds(5));
+    }
+
+    public RestClient create(String baseUrl, String token, Duration readTimeout) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                         .connectTimeout(Duration.ofSeconds(2)).build());
-        factory.setReadTimeout(Duration.ofSeconds(5));
+        factory.setReadTimeout(readTimeout);
         return builder.clone().baseUrl(baseUrl).requestFactory(factory)
-                .defaultHeader(Headers.INTERNAL_TOKEN, internalToken)
+                .defaultHeader(Headers.INTERNAL_TOKEN, token)
                 .requestInterceptor((request, body, execution) -> {
                     String requestId = MDC.get("request_id");
                     if (requestId != null) {
