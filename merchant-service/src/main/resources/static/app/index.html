@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TinyPay dashboard</title>
+  <link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<div id="login" hidden>
+  <form id="login-form">
+    <h1>TinyPay</h1>
+    <p>Test mode. No real money moves.</p>
+    <p id="login-error" role="alert" hidden></p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" minlength="8" maxlength="72" required>
+    <div id="signup-only" hidden>
+      <label for="business">Business name</label>
+      <input id="business" maxlength="150">
+    </div>
+    <button id="login-button" type="submit">Log in</button>
+    <button id="switch" type="button" class="link">Create an account</button>
+  </form>
+</div>
+<div id="shell" hidden>
+  <nav aria-label="Main">
+    <strong>TinyPay</strong>
+    <div id="links"></div>
+    <button id="logout" type="button" class="link">Log out</button>
+  </nav>
+  <main id="view" tabindex="-1"></main>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="/app/app.js"></script>
+</body>
+</html>

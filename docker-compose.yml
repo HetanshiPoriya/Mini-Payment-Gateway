@@ -1,0 +1,224 @@
+# docker compose up --build
+# Only the gateway, demo shop, mock bank and monitoring tools are reachable from this machine,
+# and only from this machine (127.0.0.1).
+name: tinypay
+
+x-service: &service
+  restart: unless-stopped
+  environment: &env
+    JAVA_TOOL_OPTIONS: -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=4
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    REDIS_HOST: redis
+    KAFKA_SERVERS: kafka:9092
+    ZIPKIN_URL: http://zipkin:9411
+    INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+    MERCHANT_SERVICE_URL: http://merchant-service:8081
+    PAYMENTS_SERVICE_URL: http://payments-service:8082
+    LEDGER_SERVICE_URL: http://ledger-service:8083
+    WEBHOOK_SERVICE_URL: http://webhook-service:8084
+    SETTLEMENT_SERVICE_URL: http://settlement-service:8085
+    BANK_URL: http://mock-bank:9100
+    # The demo shop runs inside this network, which the webhook URL check would otherwise refuse.
+    WEBHOOK_PRIVATE_HOSTS: demo-merchant
+  depends_on: &needs
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    kafka: { condition: service_healthy }
+
+x-health: &health
+  interval: 5s
+  timeout: 4s
+  retries: 40
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tinypay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      MERCHANT_DB_PASSWORD: ${MERCHANT_DB_PASSWORD}
+      PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD}
+      VAULT_DB_PASSWORD: ${VAULT_DB_PASSWORD}
+      LEDGER_OWNER_DB_PASSWORD: ${LEDGER_OWNER_DB_PASSWORD}
+      LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD}
+      WEBHOOK_DB_PASSWORD: ${WEBHOOK_DB_PASSWORD}
+      SETTLEMENT_DB_PASSWORD: ${SETTLEMENT_DB_PASSWORD}
+      BANK_DB_PASSWORD: ${BANK_DB_PASSWORD}
+    command: postgres -c max_connections=200
+    volumes:
+      - ./infra/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+      - postgres-data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres -d tinypay
+      interval: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck: { test: redis-cli ping, interval: 3s, retries: 20 }
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx384m -Xms384m
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: [kafka-data:/var/lib/kafka/data]
+    healthcheck:
+      test: /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  merchant-service:
+    <<: *service
+    build: { context: ., args: { MODULE: merchant-service } }
+    healthcheck:
+      <<: *health
+      test: wget -q -O /dev/null http://localhost:8081/actuator/health/readiness
+    environment:
+      <<: *env
+      MERCHANT_DB_PASSWORD: ${MERCHANT_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+
+  payments-service:
+    <<: *service
+    build: { context: ., args: { MODULE: payments-service } }
+    healthcheck:
+      <<: *health
+      test: wget -q -O /dev/null http://localhost:8082/actuator/health/readiness
+    environment:
+      <<: *env
+      PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD}
+      VAULT_DB_PASSWORD: ${VAULT_DB_PASSWORD}
+      VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY}
+      FINGERPRINT_KEY: ${FINGERPRINT_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+      BANK_API_KEY: ${BANK_API_KEY}
+      BANK_CALLBACK_SECRET: ${BANK_CALLBACK_SECRET}
+      DB_POOL: 30
+      BANK_TIMEOUT: ${BANK_TIMEOUT:-10s}
+      RISK_MAX_CARD_ATTEMPTS: ${RISK_MAX_CARD_ATTEMPTS:-5}
+      RISK_MAX_IP_ATTEMPTS: ${RISK_MAX_IP_ATTEMPTS:-20}
+
+  ledger-service:
+    <<: *service
+    build: { context: ., args: { MODULE: ledger-service } }
+    healthcheck:
+      <<: *health
+      test: wget -q -O /dev/null http://localhost:8083/actuator/health/readiness
+    environment:
+      <<: *env
+      LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD}
+      LEDGER_OWNER_DB_PASSWORD: ${LEDGER_OWNER_DB_PASSWORD}
+
+  webhook-service:
+    <<: *service
+    build: { context: ., args: { MODULE: webhook-service } }
+    healthcheck:
+      <<: *health
+      test: wget -q -O /dev/null http://localhost:8084/actuator/health/readiness
+    environment:
+      <<: *env
+      WEBHOOK_DB_PASSWORD: ${WEBHOOK_DB_PASSWORD}
+
+  settlement-service:
+    <<: *service
+    build: { context: ., args: { MODULE: settlement-service } }
+    healthcheck:
+      <<: *health
+      test: wget -q -O /dev/null http://localhost:8085/actuator/health/readiness
+    environment:
+      <<: *env
+      SETTLEMENT_DB_PASSWORD: ${SETTLEMENT_DB_PASSWORD}
+      BANK_API_KEY: ${BANK_API_KEY}
+
+  mock-bank:
+    <<: *service
+    build: { context: ., args: { MODULE: mock-bank } }
+    healthcheck:
+      <<: *health
+      test: wget -q -O /dev/null http://localhost:9100/actuator/health/readiness
+    environment:
+      <<: *env
+      BANK_DB_PASSWORD: ${BANK_DB_PASSWORD}
+      BANK_API_KEY: ${BANK_API_KEY}
+      BANK_CALLBACK_SECRET: ${BANK_CALLBACK_SECRET}
+      BANK_TIMEOUT_HOLD: ${BANK_TIMEOUT_HOLD:-15s}
+      RANDOM_TIMEOUT_RATE: ${RANDOM_TIMEOUT_RATE:-0.03}
+      UPI_CALLBACK_URL: http://payments-service:8082/internal/bank/upi-callback
+    ports: ["127.0.0.1:9100:9100"]
+
+  gateway:
+    <<: *service
+    build: { context: ., args: { MODULE: gateway } }
+    healthcheck:
+      <<: *health
+      test: wget -q -O /dev/null http://localhost:8090/actuator/health/readiness
+    environment:
+      <<: *env
+      JWT_SECRET: ${JWT_SECRET}
+      KEY_RATE_LIMIT: ${KEY_RATE_LIMIT:-600}
+      CHECKOUT_RATE_LIMIT: ${CHECKOUT_RATE_LIMIT:-300}
+    ports: ["127.0.0.1:8080:8080"]
+
+  demo-merchant:
+    restart: unless-stopped
+    build: { context: ., args: { MODULE: demo-merchant } }
+    depends_on:
+      gateway: { condition: service_healthy }
+      merchant-service: { condition: service_healthy }
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx128m -XX:+UseSerialGC
+      TINYPAY_API_URL: http://gateway:8080
+      TINYPAY_PUBLIC_URL: http://localhost:8080
+      BOOKNOOK_PUBLIC_URL: http://localhost:7000
+      BOOKNOOK_WEBHOOK_URL: http://demo-merchant:7000/webhooks
+      DEMO_EMAIL: ${DEMO_EMAIL}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    ports: ["127.0.0.1:7000:7000"]
+
+  # Monitoring is optional: docker compose --profile monitoring up
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["127.0.0.1:9090:9090"]
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:12.1.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+
+  zipkin:
+    profiles: [monitoring]
+    image: openzipkin/zipkin-slim:3
+    environment: { JAVA_OPTS: -Xmx192m }
+    ports: ["127.0.0.1:9411:9411"]
+
+volumes:
+  postgres-data:
+  kafka-data:

@@ -33,7 +33,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "tinypay.internal-token=bank-key", "bank.callback-secret=callback-secret", "bank.timeout-hold=1s",
+        "INTERNAL_TOKEN=not-for-the-bank", "BANK_API_KEY=bank-key", "bank.callback-secret=callback-secret", "bank.timeout-hold=1s",
         "bank.upi-min-delay=200ms", "bank.upi-max-delay=400ms", "management.tracing.enabled=false"})
 class MockBankTest {
 

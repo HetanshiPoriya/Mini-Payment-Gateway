@@ -18,6 +18,8 @@ import java.nio.channels.UnresolvedAddressException;
 import java.time.Duration;
 import java.util.Map;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -32,6 +34,8 @@ import org.springframework.web.client.RestClientException;
  */
 @Component
 public class HttpBankConnector implements BankConnector {
+
+    private static final Logger log = LoggerFactory.getLogger(HttpBankConnector.class);
 
     private final RestClient http;
     private final CircuitBreaker breaker;
@@ -132,6 +136,8 @@ public class HttpBankConnector implements BankConnector {
         } catch (HttpServerErrorException.ServiceUnavailable e) {
             throw new BankUnavailableException("The bank refused the request", e); // documented as "not processed"
         } catch (HttpClientErrorException e) {
+            log.error("The bank refused our request with HTTP {}. Check the API key and request format.",
+                    e.getStatusCode().value());
             return new BankReply(BankState.FAILED, null, "BANK_REJECTED");
         } catch (RestClientException e) {
             if (neverConnected(e)) {

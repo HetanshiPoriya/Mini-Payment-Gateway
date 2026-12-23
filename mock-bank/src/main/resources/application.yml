@@ -9,13 +9,16 @@ spring:
 server.port: 9100
 
 # The bank is a separate company: it has its own API key, not TinyPay's internal token.
-tinypay.internal-token: ${BANK_API_KEY}
 
 bank:
   callback-url: ${UPI_CALLBACK_URL:http://localhost:8082/internal/bank/upi-callback}
   callback-secret: ${BANK_CALLBACK_SECRET}
   timeout-hold: ${BANK_TIMEOUT_HOLD:15s}       # longer than TinyPay is willing to wait
-  random-decline-rate: 0.07                    # for test cards without a fixed outcome
-  random-timeout-rate: 0.03
+  random-decline-rate: ${RANDOM_DECLINE_RATE:0.07}   # for test cards without a fixed outcome
+  random-timeout-rate: ${RANDOM_TIMEOUT_RATE:0.03}
   upi-min-delay: ${UPI_MIN_DELAY:5s}
   upi-max-delay: ${UPI_MAX_DELAY:20s}
+
+---
+# A second document, because the shared file imported above would otherwise win.
+tinypay.internal-token: ${BANK_API_KEY}

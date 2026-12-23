@@ -1,0 +1,43 @@
+groups:
+  - name: tinypay
+    rules:
+      - alert: LedgerDoesNotBalance
+        expr: increase(ledger_invariant_violations_total[10m]) > 0
+        labels: { severity: critical }
+        annotations: { summary: "The ledger check found {{ $value }} violations" }
+
+      - alert: ReconciliationMismatch
+        expr: increase(recon_exceptions_total[1h]) > 0
+        labels: { severity: critical }
+        annotations: { summary: "Our records and the bank's disagree: {{ $labels.category }}" }
+
+      - alert: SuccessRateDropped
+        expr: |
+          (sum(rate(payments_total{status="CAPTURED"}[10m])) / sum(rate(payments_total{status=~"CAPTURED|FAILED"}[10m])))
+            < 0.9 * (sum(rate(payments_total{status="CAPTURED"}[1h] offset 10m)) / sum(rate(payments_total{status=~"CAPTURED|FAILED"}[1h] offset 10m)))
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Payment success is more than 10% below the last hour" }
+
+      - alert: PaymentsStuckPending
+        expr: max(payments_pending_current) > 50
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $value }} payments are waiting for the bank" }
+
+      - alert: WebhookBacklog
+        expr: max(webhook_backlog) > 1000
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $value }} webhooks are waiting to be delivered" }
+
+      - alert: DeadLetteredEvents
+        expr: increase(kafka_dead_letters_total[10m]) > 0
+        labels: { severity: critical }
+        annotations: { summary: "Events from {{ $labels.topic }} could not be processed" }
+
+      - alert: ServiceDown
+        expr: up{job="tinypay"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "{{ $labels.instance }} is not answering" }

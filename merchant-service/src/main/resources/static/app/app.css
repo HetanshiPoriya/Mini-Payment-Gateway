@@ -1,0 +1,62 @@
+:root { --ink: #1c2b2a; --muted: #5a6967; --line: #d7dfdd; --accent: #0b6b5d; --bad: #b3261e; --wait: #8a5a00; --bg: #f5f8f7; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+h1 { font-size: 26px; line-height: 1.25; margin: 0 0 20px; }
+h2 { font-size: 17px; margin: 32px 0 10px; }
+label { display: block; margin: 14px 0 4px; font-size: 14px; }
+input, select { padding: 9px 10px; border: 1px solid #8b9a97; border-radius: 6px; background: #fff; font: inherit; color: inherit; }
+button { padding: 9px 16px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:hover { background: #095548; }
+button:disabled { background: #7c918d; cursor: default; }
+button.quiet { background: #e2eae8; color: var(--ink); }
+button.quiet:hover { background: #d2dedb; }
+button.link, a { background: none; padding: 0; color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+button.link:hover { background: none; }
+:focus-visible { outline: 3px solid #58b6a6; outline-offset: 2px; }
+#login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+#login form { width: min(360px, 100%); padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+#login h1 { margin: 0; }
+#login p { margin: 0; color: var(--muted); }
+#login input { width: 100%; }
+#login-button { width: 100%; margin: 22px 0 14px; }
+#login-error { color: var(--bad) !important; margin-top: 12px !important; }
+#shell { display: grid; grid-template-columns: 200px 1fr; min-height: 100vh; }
+nav { padding: 24px 16px; background: #14332f; color: #e4efec; display: flex; flex-direction: column; gap: 20px; }
+nav strong { font-size: 20px; padding: 0 10px; }
+nav a { display: block; padding: 7px 10px; border-radius: 6px; color: inherit; text-decoration: none; }
+nav a:hover { background: #1f4640; }
+nav a[aria-current] { background: #2a5a52; }
+nav .link { color: #b9d2cc; align-self: flex-start; margin: auto 10px 0; }
+main { padding: 28px 32px; min-width: 0; outline: 0; }
+.figures { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 0; }
+.figures div { min-width: 110px; }
+.figures dt { color: var(--muted); font-size: 14px; }
+.figures dd { margin: 0; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px 14px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-size: 13px; font-weight: 600; color: var(--muted); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.id { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.ok { color: var(--accent); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
+.wait { color: var(--wait); font-weight: 600; }
+.empty { padding: 20px; margin: 0; color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+.bar label { margin-top: 0; }
+.notice { padding: 14px 16px; margin: 0 0 20px; border: 1px solid #d9b56b; border-radius: 8px; background: #fdf4df; overflow-wrap: anywhere; }
+.alarm { border-color: #dd9b96; background: #fcebe9; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 24px; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+#toast { position: fixed; bottom: 20px; right: 20px; max-width: min(420px, calc(100vw - 40px)); padding: 12px 16px; border-radius: 6px; background: #14332f; color: #fff; }
+@media (max-width: 760px) {
+  #shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  nav { flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px; overflow-x: auto; }
+  #links { display: flex; }
+  nav a { white-space: nowrap; }
+  nav .link { margin: 0; white-space: nowrap; align-self: center; }
+  main { padding: 20px 16px; }
+}
