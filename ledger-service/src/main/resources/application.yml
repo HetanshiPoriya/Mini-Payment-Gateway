@@ -1,0 +1,16 @@
+spring:
+  application.name: ledger-service
+  config.import: classpath:tinypay-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/tinypay?currentSchema=ledger
+    username: ledger_app                    # may only SELECT and INSERT journal rows
+    password: ${LEDGER_DB_PASSWORD}
+  flyway:
+    user: ledger_owner                      # used for migrations only
+    password: ${LEDGER_OWNER_DB_PASSWORD}
+  kafka:
+    consumer.group-id: ledger-service
+    listener.concurrency: 3
+
+server.port: 8083
+tinypay.outbox.enabled: false
