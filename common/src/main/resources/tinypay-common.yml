@@ -1,0 +1,49 @@
+# Settings every TinyPay service shares. Each application.yml imports this file.
+spring:
+  threads.virtual.enabled: true
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: always
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:29092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        delivery.timeout.ms: 15000
+        request.timeout.ms: 5000
+        max.block.ms: 10000
+    consumer:
+      auto-offset-reset: earliest
+    listener:
+      observation-enabled: true
+      missing-topics-fatal: false
+  data.redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    timeout: 1s
+  datasource.hikari:
+    maximum-pool-size: ${DB_POOL:10}
+  mvc.problemdetails.enabled: false
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints.web.exposure.include: health,prometheus
+  endpoint.health.probes.enabled: true
+  metrics.tags.application: ${spring.application.name}
+  tracing.sampling.probability: ${TRACE_SAMPLING:1.0}
+  zipkin.tracing.endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
+
+logging:
+  structured:
+    format.console: logstash
+    json.customizer: com.tinypay.common.logging.MaskingLogCustomizer
+  level:
+    org.apache.kafka: WARN
+    org.flywaydb: WARN
+
+tinypay:
+  internal-token: ${INTERNAL_TOKEN}
+  private-hosts: ${WEBHOOK_PRIVATE_HOSTS:}

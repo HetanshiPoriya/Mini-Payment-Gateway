@@ -1,0 +1,17 @@
+spring:
+  application.name: merchant-service
+  config.import: classpath:tinypay-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/tinypay?currentSchema=merchant
+    username: merchant_app
+    password: ${MERCHANT_DB_PASSWORD}
+
+server.port: 8081
+
+merchant:
+  jwt-secret: ${JWT_SECRET}
+  encryption-key: ${DATA_ENCRYPTION_KEY}
+  admin-email: ${ADMIN_EMAIL}
+  admin-password: ${ADMIN_PASSWORD}
+  kyc-auto-approve-after: ${KYC_AUTO_APPROVE_AFTER:10s}
+  secure-cookies: ${SECURE_COOKIES:false}
