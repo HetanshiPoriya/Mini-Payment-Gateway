@@ -1,0 +1,63 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  server.port: 8090                      # metrics stay off the public port
+  endpoints.web.exposure.include: health,prometheus
+  endpoint.health.probes.enabled: true
+  metrics.tags.application: gateway
+  tracing.sampling.probability: ${TRACE_SAMPLING:1.0}
+  zipkin.tracing.endpoint: ${ZIPKIN_URL:http://localhost:9411}/api/v2/spans
+
+logging:
+  structured:
+    format.console: logstash
+    json.customizer: com.tinypay.common.logging.MaskingLogCustomizer
+
+tinypay.internal-token: ${INTERNAL_TOKEN}
+
+gateway:
+  jwt-secret: ${JWT_SECRET}
+  merchant-service-url: ${MERCHANT_SERVICE_URL:http://localhost:8081}
+  key-requests-per-minute: ${KEY_RATE_LIMIT:600}
+  login-requests-per-minute: ${LOGIN_RATE_LIMIT:30}
+  checkout-requests-per-minute: ${CHECKOUT_RATE_LIMIT:300}
+
+spring:
+  application.name: gateway
+  data.redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    timeout: 1s
+  cloud.gateway.server.webflux:
+    httpclient:
+      connect-timeout: 2000
+      response-timeout: 30s
+    routes:
+      - id: home
+        uri: no://op
+        predicates: [Path=/]
+        filters: ["RedirectTo=302, /app/index.html"]
+      - id: dashboard-pages
+        uri: ${MERCHANT_SERVICE_URL:http://localhost:8081}
+        predicates: ["Path=/app/**"]
+        filters:
+          - "SetResponseHeader=Content-Security-Policy, default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - id: settlements
+        uri: ${SETTLEMENT_SERVICE_URL:http://localhost:8085}
+        predicates: ["Path=/v1/settlements/**,/dashboard/settlements/**,/admin/settlements/**,/admin/recon/**"]
+      - id: ledger
+        uri: ${LEDGER_SERVICE_URL:http://localhost:8083}
+        predicates: ["Path=/v1/balance,/dashboard/balance,/admin/ledger/**"]
+      - id: webhook-deliveries
+        uri: ${WEBHOOK_SERVICE_URL:http://localhost:8084}
+        predicates: ["Path=/dashboard/webhooks/deliveries/**"]
+      - id: merchant
+        uri: ${MERCHANT_SERVICE_URL:http://localhost:8081}
+        predicates: ["Path=/dashboard/auth/**,/dashboard/profile/**,/dashboard/signing-secret,/dashboard/api-keys/**,/dashboard/webhooks/**,/admin/merchants/**,/admin/pricing-plans"]
+      - id: payments
+        uri: ${PAYMENTS_SERVICE_URL:http://localhost:8082}
+        predicates: ["Path=/v1/**,/checkout/**,/dashboard/orders/**,/dashboard/payments/**,/dashboard/refunds/**,/dashboard/stats,/admin/blocklist/**"]
+    default-filters:
+      - SetResponseHeader=X-Content-Type-Options, nosniff

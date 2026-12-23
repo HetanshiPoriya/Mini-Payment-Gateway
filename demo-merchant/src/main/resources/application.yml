@@ -1,0 +1,10 @@
+spring.application.name: booknook
+server.port: 7000
+
+booknook:
+  api-url: ${TINYPAY_API_URL:http://localhost:8080}          # server to server
+  checkout-url: ${TINYPAY_PUBLIC_URL:http://localhost:8080}  # where the customer's browser goes
+  public-url: ${BOOKNOOK_PUBLIC_URL:http://localhost:7000}
+  webhook-url: ${BOOKNOOK_WEBHOOK_URL:http://localhost:7000/webhooks}
+  email: ${DEMO_EMAIL}
+  password: ${DEMO_PASSWORD}

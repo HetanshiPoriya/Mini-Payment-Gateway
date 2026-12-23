@@ -25,7 +25,9 @@
     <module>ledger-service</module>
     <module>webhook-service</module>
     <module>settlement-service</module>
+    <module>gateway</module>
     <module>mock-bank</module>
+    <module>demo-merchant</module>
   </modules>
 
   <properties>
