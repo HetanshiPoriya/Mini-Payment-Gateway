@@ -22,6 +22,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.jdbc.JdbcClientAutoConfiguration;
 import org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration;
@@ -96,6 +97,7 @@ public class CommonAutoConfiguration {
         }
 
         @Bean
+        @ConditionalOnProperty(name = "tinypay.outbox.enabled", matchIfMissing = true)
         Outbox outbox(JdbcClient jdbc, ObjectMapper json, ObjectProvider<Tracer> tracers) {
             return new Outbox(jdbc, json, () -> {
                 Tracer tracer = tracers.getIfAvailable();
@@ -106,6 +108,7 @@ public class CommonAutoConfiguration {
         }
 
         @Bean
+        @ConditionalOnProperty(name = "tinypay.outbox.enabled", matchIfMissing = true)
         OutboxPublisher outboxPublisher(JdbcClient jdbc, KafkaTemplate<String, String> kafka,
                 PlatformTransactionManager transactions) {
             return new OutboxPublisher(jdbc, kafka, new TransactionTemplate(transactions));

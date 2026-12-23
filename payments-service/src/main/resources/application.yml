@@ -1,0 +1,64 @@
+spring:
+  application.name: payments-service
+  config.import: classpath:tinypay-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/tinypay?currentSchema=payments
+    username: payments_app
+    password: ${PAYMENTS_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate.jdbc.time_zone: UTC
+  kafka.consumer.group-id: payments-service
+
+server.port: 8082
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      bank:
+        slidingWindowSize: 50
+        minimumNumberOfCalls: 20
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 5
+        registerHealthIndicator: false
+  bulkhead:
+    instances:
+      bank:
+        maxConcurrentCalls: ${BANK_MAX_CONCURRENT:200}
+        maxWaitDuration: 0
+  retry:
+    instances:
+      bank-status:                       # status calls only read, so they are safe to repeat
+        maxAttempts: 3
+        waitDuration: 500ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+
+payments:
+  jwt-secret: ${JWT_SECRET}
+  fingerprint-key: ${FINGERPRINT_KEY}
+  merchant-service-url: ${MERCHANT_SERVICE_URL:http://localhost:8081}
+  order-ttl: 30m
+  auth-ttl: 5d
+  max-order-amount: 50000000             # paise, Rs 5,00,000
+  bank:
+    url: ${BANK_URL:http://localhost:9100}
+    api-key: ${BANK_API_KEY}
+    callback-secret: ${BANK_CALLBACK_SECRET}
+    timeout: ${BANK_TIMEOUT:10s}
+  vault:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/tinypay?currentSchema=vault
+    username: vault_app
+    password: ${VAULT_DB_PASSWORD}
+    encryption-key: ${VAULT_ENCRYPTION_KEY}
+  upi:
+    expiry: ${UPI_EXPIRY:5m}
+  inquiry:
+    backoff: ${INQUIRY_BACKOFF:20s,30s,1m,2m,5m}
+    stuck-after: 60s                     # a CREATED payment this old means we crashed mid-call
+    not-found-after: ${NOT_FOUND_AFTER:15m}
+  risk:
+    max-card-attempts: ${RISK_MAX_CARD_ATTEMPTS:5}
+    max-ip-attempts: ${RISK_MAX_IP_ATTEMPTS:20}

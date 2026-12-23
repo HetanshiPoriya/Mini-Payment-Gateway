@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TinyPay checkout</title>
+  <link rel="stylesheet" href="/checkout/checkout.css">
+</head>
+<body>
+<main>
+  <p class="test">Test mode. No real money moves.</p>
+  <header>
+    <p id="merchant">Loading your order</p>
+    <h1 id="amount"></h1>
+  </header>
+
+  <section id="pay" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-card" aria-controls="card-form" aria-selected="true">Card</button>
+      <button type="button" role="tab" id="tab-upi" aria-controls="upi-form" aria-selected="false">UPI</button>
+    </div>
+    <p id="error" role="alert" hidden></p>
+
+    <form id="card-form" role="tabpanel" aria-labelledby="tab-card">
+      <label for="number">Card number</label>
+      <input id="number" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="4111 1111 1111 1111" required>
+      <div class="row">
+        <div><label for="expiry">Expiry (MM/YY)</label>
+          <input id="expiry" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="12/30" pattern="\d{2}/\d{2}" required></div>
+        <div><label for="cvv">CVV</label>
+          <input id="cvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="123" pattern="\d{3,4}" required></div>
+      </div>
+      <button class="primary" type="submit">Pay</button>
+      <details><summary>Test cards</summary>
+        <table>
+          <tr><td>4111 1111 1111 1111</td><td>Succeeds</td></tr>
+          <tr><td>5555 5555 5555 4444</td><td>Succeeds</td></tr>
+          <tr><td>4000 0000 0000 0002</td><td>Not enough balance</td></tr>
+          <tr><td>4000 0000 0000 0069</td><td>Card expired</td></tr>
+          <tr><td>4000 0000 0000 0119</td><td>Bank does not reply</td></tr>
+        </table>
+      </details>
+    </form>
+
+    <form id="upi-form" role="tabpanel" aria-labelledby="tab-upi" hidden>
+      <label for="vpa">UPI ID</label>
+      <input id="vpa" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="success@okmock" required>
+      <button class="primary" type="submit">Send request</button>
+      <details><summary>Test UPI IDs</summary>
+        <table>
+          <tr><td>success@okmock</td><td>Approves after a few seconds</td></tr>
+          <tr><td>failure@okmock</td><td>Declines</td></tr>
+          <tr><td>timeout@okmock</td><td>Never answers</td></tr>
+        </table>
+      </details>
+    </form>
+  </section>
+
+  <section id="outcome" hidden aria-live="polite">
+    <div id="mark" aria-hidden="true"></div>
+    <h2 id="outcome-title"></h2>
+    <p id="outcome-text"></p>
+    <p id="payment-id"></p>
+    <a id="continue" class="primary" hidden>Return to the shop</a>
+  </section>
+</main>
+<script src="/checkout/checkout.js"></script>
+</body>
+</html>

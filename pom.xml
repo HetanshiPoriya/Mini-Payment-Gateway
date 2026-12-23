@@ -21,6 +21,9 @@
   <modules>
     <module>common</module>
     <module>merchant-service</module>
+    <module>payments-service</module>
+    <module>ledger-service</module>
+    <module>webhook-service</module>
     <module>mock-bank</module>
   </modules>
 
@@ -35,6 +38,14 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- Before Spring Cloud, which would otherwise pin some modules to another version -->
+      <dependency>
+        <groupId>io.github.resilience4j</groupId>
+        <artifactId>resilience4j-bom</artifactId>
+        <version>${resilience4j.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.springframework.cloud</groupId>
         <artifactId>spring-cloud-dependencies</artifactId>
@@ -56,11 +67,6 @@
         <groupId>net.javacrumbs.shedlock</groupId>
         <artifactId>shedlock-provider-jdbc-template</artifactId>
         <version>${shedlock.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>io.github.resilience4j</groupId>
-        <artifactId>resilience4j-spring-boot3</artifactId>
-        <version>${resilience4j.version}</version>
       </dependency>
       <dependency>
         <groupId>io.jsonwebtoken</groupId>
