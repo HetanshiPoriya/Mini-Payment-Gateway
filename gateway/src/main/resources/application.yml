@@ -39,10 +39,6 @@ spring:
         max-connections: 400              # per service; more than this waits briefly, then gets a 502
         acquire-timeout: 3000
     routes:
-      - id: home
-        uri: no://op
-        predicates: [Path=/]
-        filters: ["RedirectTo=302, /app/index.html"]
       - id: dashboard-pages
         uri: ${MERCHANT_SERVICE_URL:http://localhost:8081}
         predicates: ["Path=/app/**"]

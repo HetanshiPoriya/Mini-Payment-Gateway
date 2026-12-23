@@ -8,6 +8,7 @@ import com.tinypay.common.Ids;
 import com.tinypay.common.Tokens;
 import com.tinypay.common.web.ErrorBody;
 import com.tinypay.gateway.GatewayApplication.GatewayProperties;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.function.Consumer;
@@ -17,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
@@ -34,6 +36,7 @@ import reactor.core.publisher.Mono;
 public class EdgeFilter implements WebFilter {
 
     private static final Logger log = LoggerFactory.getLogger(EdgeFilter.class);
+    private static final URI DASHBOARD = URI.create("/app/index.html");
     private static final Pattern REQUEST_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
     /**
      * Plain paths only. An encoded path such as /v1/%2e%2e/internal would match a public route here and
@@ -77,6 +80,11 @@ public class EdgeFilter implements WebFilter {
 
         if (path == null || !SAFE_PATH.matcher(path).matches()) {
             return refuse(clean, requestId, 400, "BAD_REQUEST_ERROR", "invalid_path", "The path is not valid");
+        }
+        if (path.equals("/")) {
+            clean.getResponse().setStatusCode(HttpStatus.FOUND);
+            clean.getResponse().getHeaders().setLocation(DASHBOARD);
+            return clean.getResponse().setComplete();
         }
         Mono<Void> result;
         if (path.startsWith("/v1/")) {

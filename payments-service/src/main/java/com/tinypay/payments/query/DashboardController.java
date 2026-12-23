@@ -65,12 +65,12 @@ public class DashboardController {
     Stats stats(@RequestHeader(Headers.MERCHANT_ID) UUID merchant) {
         String succeeded = "status IN ('CAPTURED', 'PARTIALLY_REFUNDED', 'REFUNDED')";
         List<MethodStats> methods = jdbc.sql("SELECT method, count(*) AS total, count(*) FILTER (WHERE " + succeeded
-                + ") AS succeeded, count(*) FILTER (WHERE status = 'FAILED') AS failed FROM payments WHERE" + TODAY
-                + "GROUP BY method ORDER BY method").param("m", merchant).query(MethodStats.class).list();
-        List<FailureReason> failures = jdbc.sql("SELECT error_code, count(*) AS count FROM payments WHERE" + TODAY
-                + "AND status = 'FAILED' GROUP BY error_code ORDER BY 2 DESC LIMIT 5")
+                + ") AS succeeded, count(*) FILTER (WHERE status = 'FAILED') AS failed FROM payments WHERE " + TODAY
+                + " GROUP BY method ORDER BY method").param("m", merchant).query(MethodStats.class).list();
+        List<FailureReason> failures = jdbc.sql("SELECT error_code, count(*) AS count FROM payments WHERE " + TODAY
+                + " AND status = 'FAILED' GROUP BY error_code ORDER BY 2 DESC LIMIT 5")
                 .param("m", merchant).query(FailureReason.class).list();
-        long volume = jdbc.sql("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE" + TODAY + "AND " + succeeded)
+        long volume = jdbc.sql("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE " + TODAY + " AND " + succeeded)
                 .param("m", merchant).query(Long.class).single();
         long pending = jdbc.sql("SELECT count(*) FROM payments WHERE merchant_id = :m AND status = 'PENDING'")
                 .param("m", merchant).query(Long.class).single();

@@ -10,7 +10,7 @@ function h(tag, props, ...children) {
     else if (k === 'class') el.className = v;
     else if (v !== null && v !== undefined && v !== false) el.setAttribute(k, v === true ? '' : v);
   }
-  el.append(...children.flat().filter(c => c !== null && c !== undefined));
+  el.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined));
   return el;
 }
 

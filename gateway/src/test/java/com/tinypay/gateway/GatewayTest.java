@@ -108,6 +108,13 @@ class GatewayTest {
     }
 
     @Test
+    void homePageLeadsToTheDashboard() throws Exception {
+        var reply = get("/");
+        assertThat(reply.statusCode()).isEqualTo(302);
+        assertThat(reply.headers().firstValue("Location")).contains("/app/index.html");
+    }
+
+    @Test
     void badOrMissingKeysAreRefused() throws Exception {
         assertThat(get("/v1/orders").statusCode()).isEqualTo(401);
         assertThat(get("/v1/orders", "Authorization", key("tp_a", "bad")).statusCode()).isEqualTo(401);

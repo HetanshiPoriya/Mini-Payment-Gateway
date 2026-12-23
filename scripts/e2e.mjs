@@ -114,6 +114,10 @@ const balance = async () => (await call('GET', TINYPAY + '/v1/balance', { header
 await until('the ledger to catch up', async () => await balance() === owed);
 step(`ledger owes the merchant exactly ${owed} paise`);
 
+const stats = await call('GET', TINYPAY + '/dashboard/stats', { headers: me });
+assert.deepEqual([stats.volume, stats.payment_count, stats.failures[0].error_code], [180_000, 4, 'INSUFFICIENT_FUNDS']);
+step('dashboard totals agree');
+
 const settle = () => call('POST', TINYPAY + '/admin/settlements/run?date=' + today, { headers: admin });
 const mySettlements = () => call('GET', TINYPAY + '/v1/settlements', { headers: auth });
 await until('the settlement', async () => {
