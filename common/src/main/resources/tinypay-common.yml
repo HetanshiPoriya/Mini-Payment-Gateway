@@ -24,10 +24,14 @@ spring:
     timeout: 1s
   datasource.hikari:
     maximum-pool-size: ${DB_POOL:10}
+    connection-timeout: 5000               # fail fast instead of queueing for 30 seconds
   mvc.problemdetails.enabled: false
 
 server:
   shutdown: graceful
+  tomcat:
+    max-connections: 600                   # virtual threads are unlimited, so this is what bounds memory
+    accept-count: 100
 
 management:
   endpoints.web.exposure.include: health,prometheus

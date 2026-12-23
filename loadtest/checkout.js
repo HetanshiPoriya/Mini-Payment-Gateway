@@ -29,8 +29,9 @@ export function setup() {
   return { keyId: key.key_id, keySecret: key.key_secret };
 }
 
+// Only recognised test ranges are accepted, so vary the digits after one of those.
 function randomCard() {
-  const digits = [4, 2];
+  const digits = [4, 1, 1, 1, 1, 1];
   while (digits.length < 15) digits.push(Math.floor(Math.random() * 10));
   const sum = digits.reduce((s, d, i) => s + (i % 2 ? d : (d * 2 > 9 ? d * 2 - 9 : d * 2)), 0);
   return digits.join('') + (10 - sum % 10) % 10;

@@ -34,6 +34,10 @@ spring:
     httpclient:
       connect-timeout: 2000
       response-timeout: 30s
+      pool:
+        type: fixed
+        max-connections: 400              # per service; more than this waits briefly, then gets a 502
+        acquire-timeout: 3000
     routes:
       - id: home
         uri: no://op

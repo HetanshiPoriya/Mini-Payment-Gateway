@@ -6,12 +6,13 @@ name: tinypay
 x-service: &service
   restart: unless-stopped
   environment: &env
-    JAVA_TOOL_OPTIONS: -Xmx224m -XX:+UseSerialGC -XX:TieredStopAtLevel=4
+    JAVA_TOOL_OPTIONS: -Xmx384m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError
     DB_HOST: postgres
     DB_PORT: "5432"
     REDIS_HOST: redis
     KAFKA_SERVERS: kafka:9092
     ZIPKIN_URL: http://zipkin:9411
+    TRACE_SAMPLING: ${TRACE_SAMPLING:-1.0}
     INTERNAL_TOKEN: ${INTERNAL_TOKEN}
     MERCHANT_SERVICE_URL: http://merchant-service:8081
     PAYMENTS_SERVICE_URL: http://payments-service:8082
@@ -112,6 +113,7 @@ services:
       BANK_API_KEY: ${BANK_API_KEY}
       BANK_CALLBACK_SECRET: ${BANK_CALLBACK_SECRET}
       DB_POOL: 30
+      JAVA_TOOL_OPTIONS: -Xmx640m -XX:+UseParallelGC -XX:ParallelGCThreads=4 -XX:+ExitOnOutOfMemoryError
       BANK_TIMEOUT: ${BANK_TIMEOUT:-10s}
       RISK_MAX_CARD_ATTEMPTS: ${RISK_MAX_CARD_ATTEMPTS:-5}
       RISK_MAX_IP_ATTEMPTS: ${RISK_MAX_IP_ATTEMPTS:-20}
@@ -173,6 +175,7 @@ services:
     environment:
       <<: *env
       JWT_SECRET: ${JWT_SECRET}
+      JAVA_TOOL_OPTIONS: -Xmx512m -XX:+UseParallelGC -XX:ParallelGCThreads=4 -XX:+ExitOnOutOfMemoryError
       KEY_RATE_LIMIT: ${KEY_RATE_LIMIT:-600}
       CHECKOUT_RATE_LIMIT: ${CHECKOUT_RATE_LIMIT:-300}
     ports: ["127.0.0.1:8080:8080"]

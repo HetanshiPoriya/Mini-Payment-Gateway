@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,6 +48,8 @@ class GatewayTest {
 
     static final List<Seen> SEEN = new CopyOnWriteArrayList<>();
 
+    static final AtomicInteger VERIFIED = new AtomicInteger();
+
     @DynamicPropertySource
     static void backend(DynamicPropertyRegistry registry) throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -58,6 +61,12 @@ class GatewayTest {
             int status = 200;
             String reply = "{}";
             if (path.equals("/internal/keys/verify")) {
+                VERIFIED.incrementAndGet();
+                try {
+                    Thread.sleep(300); // the real check is slow as well
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
                 status = body.contains("\"good\"") ? 200 : 401;
                 reply = "{\"merchant_id\":\"m-1\"}";
             } else {
@@ -138,6 +147,18 @@ class GatewayTest {
         }
         assertThat(refused).isBetween(10, 40);
         assertThat(get("/v1/orders", "Authorization", key("tp_quiet", "good")).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void requestsArrivingTogetherShareOneKeyCheck() {
+        int before = VERIFIED.get();
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/v1/orders"))
+                .header("Authorization", key("tp_rush", "good")).build();
+        var replies = java.util.stream.IntStream.range(0, 25)
+                .mapToObj(i -> http.sendAsync(request, HttpResponse.BodyHandlers.ofString())).toList();
+        replies.forEach(r -> assertThat(r.join().statusCode()).isEqualTo(200));
+        // The stub never fills the cache, so a straggler may start a second check, but not 25 of them.
+        assertThat(VERIFIED.get() - before).isLessThanOrEqualTo(3);
     }
 
     private HttpResponse<String> get(String path, String... headers) throws Exception {
