@@ -1,0 +1,20 @@
+spring:
+  application.name: webhook-service
+  config.import: classpath:tinypay-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/tinypay?currentSchema=webhook
+    username: webhook_app
+    password: ${WEBHOOK_DB_PASSWORD}
+  kafka:
+    consumer.group-id: webhook-service
+    listener.concurrency: 3
+
+server.port: 8084
+tinypay.outbox.enabled: false
+
+webhooks:
+  merchant-service-url: ${MERCHANT_SERVICE_URL:http://localhost:8081}
+  timeout: 5s
+  backoff: ${WEBHOOK_BACKOFF:1m,5m,30m,2h,6h,24h}   # wait after each failed attempt; then give up
+  per-merchant: 10                                  # deliveries in flight before a merchant has to wait
+  max-in-flight: 500
