@@ -1,0 +1,20 @@
+spring:
+  application.name: settlement-service
+  config.import: classpath:tinypay-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/tinypay?currentSchema=settlement
+    username: settlement_app
+    password: ${SETTLEMENT_DB_PASSWORD}
+  batch:
+    jdbc.initialize-schema: always
+    job.enabled: false                    # started by the schedule or an admin, never at boot
+  kafka.consumer.group-id: settlement-service
+
+server.port: 8085
+
+settlement:
+  merchant-service-url: ${MERCHANT_SERVICE_URL:http://localhost:8081}
+  payments-service-url: ${PAYMENTS_SERVICE_URL:http://localhost:8082}
+  bank-url: ${BANK_URL:http://localhost:9100}
+  bank-api-key: ${BANK_API_KEY}
+  bank-timeout: ${BANK_TIMEOUT:10s}
