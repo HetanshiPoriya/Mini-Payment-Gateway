@@ -82,7 +82,7 @@ refuse old timestamps and ignore event IDs you have already seen.
 ## Tests
 
 ```bash
-./mvnw verify            # 112 tests; needs Docker for PostgreSQL, Redis and Kafka
+./mvnw verify            # 115 tests; needs Docker for PostgreSQL, Redis and Kafka
 node scripts/e2e.mjs     # the whole flow against the running stack, under a minute
 ```
 
