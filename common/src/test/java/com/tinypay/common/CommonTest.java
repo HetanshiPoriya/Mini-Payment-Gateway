@@ -71,7 +71,7 @@ class CommonTest {
             "http://172.16.5.5", "http://169.254.169.254/latest/meta-data", "http://[::1]/", "http://[fd00::1]/",
             "http://0.0.0.0", "http://100.64.0.1", "http://[::ffff:10.0.0.1]/", "ftp://1.1.1.1/", "not a url",
             "http://user:pw@1.1.1.1/", "http://2130706433/", "http://192.0.0.192/latest/meta-data",
-            "http://[::10.0.0.1]/", "http://[2001:0:a00:1::1]/"})
+            "http://[::10.0.0.1]/", "http://[2001:0:a00:1::1]/", "http://1.1.1.1:99999/", "http://1.1.1.1:0/"})
     void rejectsUnsafeWebhookUrls(String url) {
         assertThat(new UrlGuard(Set.of()).problemWith(url)).isNotNull();
     }

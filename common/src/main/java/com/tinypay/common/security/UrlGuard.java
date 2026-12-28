@@ -33,6 +33,9 @@ public class UrlGuard {
         if (uri.getUserInfo() != null) {
             return "must not contain credentials";
         }
+        if (uri.getPort() == 0 || uri.getPort() > 65_535) {
+            return "has a port that does not exist";
+        }
         if (allowedPrivateHosts.contains(host)) {
             return null;
         }
