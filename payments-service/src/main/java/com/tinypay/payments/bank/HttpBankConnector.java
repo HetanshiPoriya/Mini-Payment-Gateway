@@ -95,6 +95,10 @@ public class HttpBankConnector implements BankConnector {
                     return http.get().uri("/bank/transactions/{ref}", reference).retrieve().body(Txn.class).toReply();
                 } catch (HttpClientErrorException.NotFound e) {
                     return BankReply.of(BankState.NOT_FOUND);
+                } catch (HttpClientErrorException e) {
+                    // Our question was refused, which says nothing about the payment: it may have gone through.
+                    log.error("The bank refused a status inquiry with HTTP {}", e.getStatusCode().value());
+                    return BankReply.of(BankState.UNKNOWN);
                 }
             }));
         } catch (BankTimeoutException | BankUnavailableException e) {

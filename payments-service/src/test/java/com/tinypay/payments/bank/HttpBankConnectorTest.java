@@ -92,6 +92,15 @@ class HttpBankConnectorTest {
     }
 
     @Test
+    void refusedStatusInquirySaysNothingAboutThePayment() {
+        BankConnector bank = connector(server.getAddress().getPort());
+        for (int refused : new int[] {400, 401, 403, 429}) {
+            status = refused;
+            assertThat(bank.status("X").state()).as("HTTP " + refused).isEqualTo(BankState.UNKNOWN);
+        }
+    }
+
+    @Test
     void circuitOpensFailsFastAndRecovers() throws Exception {
         BankConnector bank = connector(server.getAddress().getPort());
         status = 500;
