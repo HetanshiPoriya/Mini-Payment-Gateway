@@ -29,6 +29,13 @@ class CommonTest {
         assertThat(PanMasker.mask("amount 49900 ref TP261223AB at 1766478000")).contains("49900", "1766478000");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"4111 1111 1111 1111 12/30", "42 4111 1111 1111 1111", "4111111111111111 123",
+            "2026-12-28 4111-1111-1111-1111 900"})
+    void masksCardNumbersNextToOtherDigits(String text) {
+        assertThat(PanMasker.mask(text)).contains("************").doesNotContain("4111");
+    }
+
     @Test
     void sealedValuesRoundTripAndDetectTampering() {
         AesGcm aes = new AesGcm(Base64.getEncoder().encodeToString(Ids.bytes(32)));
