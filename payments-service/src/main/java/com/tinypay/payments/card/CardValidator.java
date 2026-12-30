@@ -22,7 +22,7 @@ public final class CardValidator {
             throw ApiException.badRequest("test_cards_only", "TinyPay accepts test cards only", "number");
         }
         int year = expYear < 100 ? 2000 + expYear : expYear;
-        if (expMonth < 1 || expMonth > 12 || year > 2100
+        if (expMonth < 1 || expMonth > 12 || year < 2000 || year > 2100
                 || YearMonth.of(year, expMonth).isBefore(YearMonth.now(clock))) {
             throw ApiException.badRequest("invalid_expiry", "The expiry date is in the past or not valid", "exp_month");
         }

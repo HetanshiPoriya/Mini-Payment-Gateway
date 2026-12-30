@@ -76,6 +76,7 @@ class UnitRulesTest {
         rejects("4242424242424242", 12, 30, "123", "test_cards_only");
         rejects("4111111111111111", 11, 26, "123", "invalid_expiry");
         rejects("4111111111111111", 13, 30, "123", "invalid_expiry");
+        rejects("4111111111111111", 12, Integer.MIN_VALUE, "123", "invalid_expiry");
         rejects("4111111111111111", 12, 30, "12", "invalid_cvv");
     }
 
