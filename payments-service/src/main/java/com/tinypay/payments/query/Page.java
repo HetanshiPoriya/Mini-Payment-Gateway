@@ -18,12 +18,15 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 public record Page<T>(List<T> items, String nextCursor) {
 
     private static final Sort NEWEST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+    private static final long LATEST = Instant.parse("9999-12-31T23:59:59Z").getEpochSecond();
 
     public record Filter(UUID merchantId, Enum<?> status, Long from, Long to, String cursor, Integer limit) {}
 
     public static <E, V> Page<V> load(JpaSpecificationExecutor<E> repository, Filter f, Function<E, V> view,
             Function<E, Instant> createdAt, Function<E, String> id) {
         int limit = f.limit() == null ? 20 : Math.max(1, Math.min(100, f.limit()));
+        checkTime("from", f.from());
+        checkTime("to", f.to());
         Specification<E> matches = (root, query, cb) -> {
             List<Predicate> all = new ArrayList<>();
             all.add(cb.equal(root.get("merchantId"), f.merchantId()));
@@ -54,6 +57,13 @@ public record Page<T>(List<T> items, String nextCursor) {
             next = Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes(StandardCharsets.UTF_8));
         }
         return new Page<>(page.stream().map(view).toList(), next);
+    }
+
+    /** Java and PostgreSQL both fail on times far outside the calendar, so those are refused here. */
+    private static void checkTime(String name, Long seconds) {
+        if (seconds != null && (seconds < 0 || seconds > LATEST)) {
+            throw ApiException.badRequest("invalid_parameter", name + " must be a Unix time in seconds", name);
+        }
     }
 
     private static String[] decode(String cursor) {
